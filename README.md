@@ -8,7 +8,7 @@ A developer toolbox for generating test data. It's a single self-contained HTML 
 
 - **Tax IDs:** checksum-valid IDs for 12 countries (AUS TFN, CAN SIN, CHN Resident ID, ESP DNI, GBR NINO, HKG HKID, IDN NPWP, MEX RFC, MYS MyKad, SGP NRIC, TWN National ID, USA SSN), with a Raw / Formatted switch.
 - **Addresses:** a test address for each of those 12 countries, plus 229 more countries (address only). Click any field to copy it.
-- **Test cards:** a Luhn-valid number generator for 7 brands (Visa, Mastercard, Amex, Discover, JCB, Maestro, UnionPay), with an expiry date and CVV, plus slots for your own gateway test cards (see below).
+- **Test cards:** a Luhn-valid number generator for 7 brands (Visa, Mastercard, Amex, Discover, JCB, Maestro, UnionPay), with an expiry date and CVV, plus slots for your own gateway test cards (see below). Type `luhn` (or use the link under the generator) for a step-by-step Luhn check explainer.
 - **Nasty Strings:** 26 strings that break forms (SQL, XSS, Unicode, emoji, length, whitespace, odd but valid emails), each with notes on how to use it.
 - **Utilities:**
   - World clock for all 12 countries
