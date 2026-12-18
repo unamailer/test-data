@@ -44,7 +44,7 @@ If you put `</script>` inside a JavaScript string, write it as `<\/script>`. Oth
 
 ## Sounds
 
-One of the easter eggs plays a sound. The clips in `sounds/` are CC0 (public domain) from [Freesound](https://freesound.org). They aren't required: if they don't load, the page plays a synthesized sound instead. To use your own, drop MP3s in `sounds/` and list their names in `TOOT_FILES`.
+Some of the easter eggs play sounds. The clips in `sounds/` are from [Freesound](https://freesound.org). The toot clips are CC0 (public domain). They aren't required: if they don't load, the page plays synthesized sounds instead. To use your own, drop MP3s in `sounds/` and list their names in `TOOT_FILES`.
 
 - `sounds/fart-short.mp3`: "FART.wav" by C-V, https://freesound.org/s/506994/
 - `sounds/fart-2.mp3`: "fart2.wav" by dleigh, https://freesound.org/s/346144/
@@ -52,6 +52,10 @@ One of the easter eggs plays a sound. The clips in `sounds/` are CC0 (public dom
 - `sounds/fart-quick.mp3`: "Fart sound. Quick." by lucidrib, https://freesound.org/s/712681/
 - `sounds/whoopee-cushion.mp3`: "Whoopee Cushion" by FlashTrauma, https://freesound.org/s/398284/
 - `sounds/fail-horn.mp3`: "Fail.mp3" by LittleRainySeasons, https://freesound.org/s/335906/
+
+The duck's quack is CC BY 4.0, so it needs credit if you reuse it:
+
+- `sounds/quack.mp3`: "TOONAnml-Blue Snowball Microphone, CU_Duck Whistle, Single Quack 02_Nicholas Judy_TDC" by designerschoice (Nicholas Judy), https://freesound.org/s/805039/, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
 ## UniVerse dates
 
