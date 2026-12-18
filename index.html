@@ -1966,7 +1966,55 @@
    //the sound is synthesized (no audio file): a low sawtooth with a fast flutter on its volume, a little noise, and a pitch that sags.
    //1 in 5 is silent but deadly: no sound, a slower, thicker cloud
    var tootCtx = null;
-   function tootSound(mul, quick){ tootSynth(mul, quick); }
+   //real clips in sounds/ (CC0 / public domain, from Freesound; credits in the README).
+   //they're fetched quietly after load, decoded on the first toot, and evened out so none is much louder than the others.
+   //if they can't load, the synthesized toot below plays instead
+   var TOOT_FILES = ["fart-short", "fart-2", "wet-fart", "fart-quick", "whoopee-cushion", "fail-horn"];
+   var tootRaw = null, tootClipsP = null, lastClip = -1;
+   function prefetchToots(){
+    if(!tootRaw){
+     tootRaw = Promise.all(TOOT_FILES.map(function(f){
+      return fetch("sounds/" + f + ".mp3").then(function(r){ return r.ok ? r.arrayBuffer() : null; }).catch(function(){ return null; });
+     }));
+    }
+    return tootRaw;
+   }
+   function tootClips(ctx){
+    if(!tootClipsP){
+     tootClipsP = prefetchToots().then(function(raws){
+      return Promise.all(raws.map(function(ab){
+       return ab ? new Promise(function(res){ ctx.decodeAudioData(ab, res, function(){ res(null); }); }) : null;
+      }));
+     }).then(function(bufs){
+      return bufs.filter(Boolean).map(function(b){
+       //match loudness by RMS, quiet on purpose (open offices exist)
+       var d = b.getChannelData(0), sum = 0;
+       for(var i = 0; i < d.length; i++){ sum += d[i] * d[i]; }
+       var rms = Math.sqrt(sum / d.length) || .1;
+       return { buf: b, gain: Math.min(2.5, .07 / rms) };
+      });
+     });
+    }
+    return tootClipsP;
+   }
+   function tootSound(mul, quick){
+    var ctx = audioCtx();
+    if(!ctx){ return; }
+    tootClips(ctx).then(function(clips){
+     if(!clips.length){ tootSynth(mul, quick); return; }
+     var i = rand(0, clips.length - 1);
+     if(clips.length > 1 && i === lastClip){ i = (i + 1) % clips.length; }
+     lastClip = i;
+     var src = ctx.createBufferSource(), g = ctx.createGain();
+     src.buffer = clips[i].buf;
+     //quick toots climb by playing faster, which raises the pitch
+     src.playbackRate.value = mul || 1;
+     g.gain.value = clips[i].gain;
+     src.connect(g); g.connect(ctx.destination);
+     src.start();
+    });
+   }
+   setTimeout(prefetchToots, 2000);
 
    //mul raises the pitch (quick toots climb); quick = short and never the sad one, so a burst reads as a fanfare
    function tootSynth(mul, quick){

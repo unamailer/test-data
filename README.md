@@ -42,6 +42,17 @@ Everything is in `index.html`:
 
 If you put `</script>` inside a JavaScript string, write it as `<\/script>`. Otherwise it closes the script tag.
 
+## Sounds
+
+One of the easter eggs plays a sound. The clips in `sounds/` are CC0 (public domain) from [Freesound](https://freesound.org). They aren't required: if they don't load, the page plays a synthesized sound instead. To use your own, drop MP3s in `sounds/` and list their names in `TOOT_FILES`.
+
+- `sounds/fart-short.mp3`: "FART.wav" by C-V, https://freesound.org/s/506994/
+- `sounds/fart-2.mp3`: "fart2.wav" by dleigh, https://freesound.org/s/346144/
+- `sounds/wet-fart.mp3`: "Wet Fart.mp3" by prousername, https://freesound.org/s/685269/
+- `sounds/fart-quick.mp3`: "Fart sound. Quick." by lucidrib, https://freesound.org/s/712681/
+- `sounds/whoopee-cushion.mp3`: "Whoopee Cushion" by FlashTrauma, https://freesound.org/s/398284/
+- `sounds/fail-horn.mp3`: "Fail.mp3" by LittleRainySeasons, https://freesound.org/s/335906/
+
 ## UniVerse dates
 
 UniVerse / Pick internal date = days since 12/31/1967 (day 0), so `1` = 01/01/1968 and `21513` = 11/24/2026. Internal time = seconds since midnight. The converter accepts `21513`, `21513*44387`, `21513 44387`, or `21513,44387`, and reads them in the browser's local time zone.
