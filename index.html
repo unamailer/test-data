@@ -2191,7 +2191,6 @@
     return true;
    }
    function toot(){
-    duckScare();
     var panels = Array.prototype.filter.call(document.querySelectorAll(".panel"), function(p){
      var r = p.getBoundingClientRect(); return r.height && r.bottom > 0 && r.top < window.innerHeight;
     });
@@ -2205,6 +2204,8 @@
     var dry = (store("tootDry") || 0) + 1;
     var sbd = dry >= 11 || Math.random() < .2;
     store("tootDry", sbd ? 0 : dry);
+    //the duck reacts after the toot, not before it (it isn't psychic): just under a second, longer for a silent one, since the smell takes a moment to arrive
+    setTimeout(duckScare, sbd ? 1500 : 850);
     tootCloud(panel, sbd);
     ach("cheese");
     var count = achCount("toot", { brass: 10, ensemble: 50, evacuate: 100 });
