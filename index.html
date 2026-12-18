@@ -484,6 +484,22 @@
    html.retro .fi{ filter: grayscale(1) sepia(1) hue-rotate(70deg) saturate(3); }
    html.retro .brand i{ background: var(--text) !important; }
    @keyframes blink{ 50%{ opacity: 0; } }
+   /* hidden command prompt (long-press the title): the way in for phones, which have no keyboard to type triggers on */
+   #title{ -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+   #title.armed{ animation: titlearm .35s ease; color: #3dff6e; }
+   @keyframes titlearm{ 0%{ transform: scale(1); } 50%{ transform: scale(1.06); } 100%{ transform: scale(1); } }
+   .cmd{ position: fixed; z-index: 97; left: 50%; top: 14px; width: min(440px, calc(100vw - 24px)); transform: translate(-50%, -160%); visibility: hidden; transition: transform .22s ease, visibility 0s linear .22s;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 10px 12px; border-radius: 10px; background: #06120a; border: 1px solid rgba(61, 255, 110, .45);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, .35), 0 0 12px rgba(61, 255, 110, .2); color: #3dff6e; font-family: "JetBrains Mono", ui-monospace, monospace; }
+   .cmd.show{ transform: translate(-50%, 0); visibility: visible; transition: transform .22s ease; }
+   .cmd-ps{ font-weight: 700; text-shadow: 0 0 4px rgba(61, 255, 110, .7); }
+   .cmd input{ flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; padding: 2px 0; color: inherit; font: inherit; font-size: 16px; caret-color: #3dff6e; }
+   .cmd-x{ background: none; border: 0; color: inherit; opacity: .7; font-size: 18px; line-height: 1; cursor: pointer; padding: 0 2px; }
+   .cmd-x:hover{ opacity: 1; }
+   .cmd-out{ flex-basis: 100%; font-size: 12px; opacity: .85; min-height: 0; }
+   .cmd-out:empty{ display: none; }
+   @media (prefers-reduced-motion: reduce){ .cmd, .cmd.show{ transition: none; } #title.armed{ animation: none; } }
+
    /* developer mode (seven taps on the title) */
    .dev-badge{ font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; font-weight: 700; letter-spacing: .12em; padding: 3px 7px; border-radius: 5px; cursor: pointer;
     color: #3dff6e; background: #06120a; border: 1px solid rgba(61, 255, 110, .55); text-shadow: 0 0 4px rgba(61, 255, 110, .8); box-shadow: 0 0 8px rgba(61, 255, 110, .3); }
@@ -834,6 +850,7 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <form class="cmd" id="cmd" autocomplete="off" aria-label="Command prompt"><span class="cmd-ps" aria-hidden="true">$</span><input id="cmd-in" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Command"><button type="button" class="cmd-x" id="cmd-x" aria-label="Close">×</button><div class="cmd-out" id="cmd-out" role="status"></div></form>
   <div class="ach-toast" id="ach-toast" role="status" aria-live="polite"></div>
   <dialog class="ach-dlg luhn-dlg" id="luhn-dlg" aria-labelledby="luhn-title">
    <header><h2 id="luhn-title">How a card number checks itself</h2><span class="count">The Luhn check</span><button type="button" class="x" id="luhn-close" aria-label="Close">×</button></header>
@@ -1783,10 +1800,30 @@
    function conceal(){ $("secret").classList.remove("show"); clearTimeout(secretTimer); }
 
    var typed = "";
+   //every typed trigger, shared by the keyboard (anywhere on the page) and the hidden prompt (long-press the title, for phones)
+   var COMMANDS = {
+    live: function(){ reveal(); },
+    luhn: function(){ openLuhn(); },
+    toot: function(){ toot(); },
+    duck: function(){ duckCall(); },
+    bobby: function(){ setNasty(true, true); ach("bobby"); },
+    nasty: function(){ setNasty(true, true); ach("bobby"); },
+    gravity: function(){ toggleGravity(); }
+   };
+   //s ends with a command? (the keyboard keeps a rolling buffer, so check the tail)
+   function findCommand(s){
+    for(var w in COMMANDS){ if(s.slice(-w.length) === w){ return w; } }
+    var code = s.slice(-3);
+    if(/^\d{3}$/.test(code) && HTTP[code] && !/\d/.test(s.charAt(s.length - 4))){ return code; }
+    return "";
+   }
+   function runCommand(c){
+    if(COMMANDS[c]){ COMMANDS[c](); }else{ httpStatus(c); }
+   }
    var KONAMI = ["arrowup", "arrowup", "arrowdown", "arrowdown", "arrowleft", "arrowright", "arrowleft", "arrowright", "b", "a"], konamiAt = 0;
    document.addEventListener("keydown", function(e){
     var t = e.target;
-    if(e.key === "Escape"){ whyClose(); conceal(); if(grav){ toggleGravity(); } return; }
+    if(e.key === "Escape"){ whyClose(); conceal(); cmdClose(); if(grav){ toggleGravity(); } return; }
     if(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)){ return; }
     //konami: up up down down left right left right b a
     var k = e.key.toLowerCase();
@@ -1801,13 +1838,8 @@
     }
     if(e.key.length === 1){
      typed = (typed + k).slice(-7);
-     if(typed.slice(-4) === "live"){ typed = ""; reveal(); }
-     else if(typed.slice(-4) === "luhn"){ typed = ""; openLuhn(); }
-     else if(typed.slice(-4) === "toot"){ typed = ""; toot(); }
-     else if(typed.slice(-4) === "duck"){ typed = ""; duckCall(); }
-     else if(typed.slice(-5) === "bobby" || typed.slice(-5) === "nasty"){ typed = ""; setNasty(true, true); ach("bobby"); }
-     else if(typed === "gravity"){ typed = ""; toggleGravity(); }
-     else if(HTTP[typed.slice(-3)] && !/\d/.test(typed.charAt(typed.length - 4))){ var code = typed.slice(-3); typed = ""; httpStatus(code); }
+     var c = findCommand(typed);
+     if(c){ typed = ""; runCommand(c); }
     }
    });
 
@@ -2410,6 +2442,7 @@
    (function(){
     var taps = 0, timer;
     $("title").addEventListener("click", function(){
+     if(this._suppressClick){ this._suppressClick = false; return; }
      taps++;
      clearTimeout(timer);
      timer = setTimeout(function(){ if(taps < 7 || (taps > 7 && taps < 14)){ taps = taps >= 7 ? 7 : 0; } }, 1500);
@@ -2429,6 +2462,88 @@
       taps = 0;
      }
     });
+   })();
+
+   /* ---------- hidden prompt: long-press the title ---------- */
+   //phones have no keyboard outside a text box, so the typed triggers need somewhere to be typed.
+   //hold the title until it glows green, then let go: the prompt opens on release, because phones only show the keyboard for a focus that comes from a real touch
+   function cmdOpen(){
+    var f = $("cmd");
+    $("cmd-out").textContent = "";
+    $("cmd-in").value = "";
+    f.classList.add("show");
+    $("cmd-in").focus();
+   }
+   function cmdClose(){
+    var f = $("cmd");
+    if(!f.classList.contains("show")){ return; }
+    f.classList.remove("show");
+    $("cmd-in").blur();
+   }
+   (function(){
+    var t = $("title"), hold, armed = false, sx = 0, sy = 0;
+    function disarm(){ clearTimeout(hold); armed = false; t.classList.remove("armed"); }
+    t.addEventListener("pointerdown", function(e){
+     if(grav){ return; }
+     disarm();
+     sx = e.clientX; sy = e.clientY;
+     hold = setTimeout(function(){ armed = true; t.classList.add("armed"); if(navigator.vibrate){ navigator.vibrate(15); } }, 600);
+    });
+    t.addEventListener("pointermove", function(e){ if(Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10){ disarm(); } });
+    t.addEventListener("pointerup", function(){
+     if(armed){ t._suppressClick = true; disarm(); cmdOpen(); }else{ disarm(); }
+    });
+    ["pointerleave", "pointercancel"].forEach(function(ev){ t.addEventListener(ev, disarm); });
+    t.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+   })();
+   $("cmd-x").addEventListener("click", cmdClose);
+   $("cmd-in").addEventListener("keydown", function(e){ if(e.key === "Escape"){ cmdClose(); } });
+   $("cmd").addEventListener("submit", function(e){
+    e.preventDefault();
+    var v = $("cmd-in").value.trim().toLowerCase(), out = $("cmd-out");
+    if(!v){ cmdClose(); return; }
+    if(COMMANDS[v] || (/^\d{3}$/.test(v) && HTTP[v])){
+     cmdClose();
+     //let the prompt slide away and the phone keyboard drop first, so the effect has the whole screen
+     setTimeout(function(){ runCommand(v); }, 300);
+     return;
+    }
+    $("cmd-in").value = "";
+    if(v === "exit" || v === "quit" || v === "logout" || v === ":q"){ cmdClose(); }
+    else if(v === "help" || v === "ls" || v === "man"){ out.textContent = "No manual. Easter eggs are found, not listed."; }
+    else if(/^sudo\b/.test(v)){ out.textContent = "Nice try. This incident will be reported."; }
+    else if(v === "konami" || v === "up up down down left right left right b a"){ out.textContent = "You don't type it. You swipe it."; }
+    else{ out.textContent = "command not found: " + v; }
+   });
+
+   /* ---------- konami by swipe (phones) ---------- */
+   //swipe up up down down left right left right, then tap twice for B A. More than 2 seconds between moves starts over
+   (function(){
+    var WANT = ["up", "up", "down", "down", "left", "right", "left", "right", "tap", "tap"];
+    var seq = [], sx = 0, sy = 0, st = 0, last = 0, tracking = false;
+    function fits(){ for(var i = 0; i < seq.length; i++){ if(seq[i] !== WANT[i]){ return false; } } return true; }
+    document.addEventListener("touchstart", function(e){
+     var tg = e.target;
+     tracking = e.touches.length === 1 && !grav && !(tg.closest && tg.closest("input, textarea, select, [contenteditable], .cmd, dialog"));
+     if(!tracking){ return; }
+     sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now();
+    }, { passive: true });
+    document.addEventListener("touchend", function(e){
+     if(!tracking){ return; }
+     tracking = false;
+     var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy, ax = Math.abs(dx), ay = Math.abs(dy), now = Date.now(), g;
+     if(now - st > 800){ return; }
+     if(ax < 12 && ay < 12){ g = "tap"; }
+     else if(Math.max(ax, ay) < 40 || Math.min(ax, ay) > Math.max(ax, ay) * .6){ return; }
+     else{ g = ax > ay ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"); }
+     if(now - last > 2000){ seq = []; }
+     last = now;
+     //taps don't count until the swipes are done, so ordinary tapping around the page never starts it
+     if(g === "tap" && seq.length < 8){ seq = []; return; }
+     seq.push(g);
+     while(seq.length && !fits()){ seq.shift(); }
+     if(seq.length === WANT.length){ seq = []; toggleRetro(); }
+    }, { passive: true });
    })();
 
    /* ---------- friday afternoon ---------- */
